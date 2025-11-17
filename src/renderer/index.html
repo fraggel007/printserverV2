@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <title>PrintServer Einstellungen</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="card">
+      <header>
+        <h1 id="appTitle">PrintServerV2</h1>
+        <p class="status" id="statusText">Status: -</p>
+      </header>
+
+      <section>
+        <h2>Aktivitaets Monitor</h2>
+        <div class="activity">
+          <p class="activity-hint">Letzte Druckauftraege erscheinen hier.</p>
+          <ul id="activityList"></ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Profile &amp; Drucker</h2>
+        <div class="field">
+          <label for="profileSelect">Profil zum Bearbeiten</label>
+          <div class="inline">
+            <select id="profileSelect"></select>
+            <button
+              type="button"
+              id="addProfile"
+              class="icon-button"
+              title="Neues Profil anlegen"
+              aria-label="Neues Profil anlegen"
+            >
+              +
+            </button>
+          </div>
+          <small>Hier waehlen Sie, welches Profil Sie bearbeiten moechten.</small>
+          <small id="profileIdHint" class="muted"></small>
+        </div>
+        <div class="field">
+          <label for="printerSelect">Verfuegbarer Drucker</label>
+          <div class="inline">
+            <select id="printerSelect"></select>
+            <button
+              type="button"
+              id="refreshPrinters"
+              class="icon-button"
+              title="Liste aktualisieren"
+              aria-label="Liste aktualisieren"
+            >
+              &#x21bb;
+            </button>
+          </div>
+          <small id="printerHint">Bitte gewuenschten Drucker auswaehlen.</small>
+        </div>
+        <div class="field">
+          <label>
+            <input type="checkbox" id="pdfRotation" />
+            PDF vor dem Druck um 90&deg; drehen
+          </label>
+          <small>Aktivieren, wenn Etiketten falsch ausgerichtet sind (profilbezogen).</small>
+        </div>
+        <div class="inline profile-action">
+          <button type="button" id="profileSaveButton">Profil speichern</button>
+          <button type="button" id="profileDeleteButton" class="danger">Profil loeschen</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>HTTP Dienst</h2>
+        <div class="field">
+          <label for="portInput">Port</label>
+          <input type="number" id="portInput" min="1024" max="65535" />
+          <small>Standard 4444. Aenderungen erfordern einen Neustart des Dienstes (automatisch).</small>
+        </div>
+        <div class="field">
+          <label for="corsOrigins">CORS Urspruenge (ein Eintrag pro Zeile)</label>
+          <textarea id="corsOrigins" rows="3" placeholder="https://handelsleine.komoji.de/"></textarea>
+          <small>
+            Anforderungen mit <code>Origin</code>-Headern werden nur akzeptiert, wenn sie hier aufgefuehrt sind. Verwende <code>*</code>, um alle Quellen zu erlauben.
+          </small>
+        </div>
+      </section>
+
+      <section>
+        <h2>PDFtoPrinter</h2>
+        <div class="field">
+          <label for="toolPath">Pfad zur PDFtoPrinter.exe</label>
+          <div class="inline">
+            <input type="text" id="toolPath" readonly />
+            <button type="button" id="selectTool">...</button>
+          </div>
+          <small>
+            Lege die heruntergeladene <code>PDFtoPrinter.exe</code> in den <code>bin</code>-Ordner oder waehle hier einen eigenen Speicherort.
+          </small>
+        </div>
+      </section>
+
+      <section>
+        <h2>Updates</h2>
+        <div class="field">
+          <label for="updateUrl">Update Server URL</label>
+          <input type="text" id="updateUrl" placeholder="https://example.com/updates/" />
+          <small>Zeigt auf den Ordner mit <code>latest.yml</code> und Installer-Dateien.</small>
+        </div>
+        <div class="inline update-buttons">
+          <button type="button" id="checkUpdates">Nach Updates suchen</button>
+          <button type="button" id="installUpdate" disabled>Update installieren</button>
+        </div>
+        <p id="updateStatus" class="update-status">Updater bereit.</p>
+      </section>
+
+      <div id="profileModal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-content">
+          <h3>Neues Profil</h3>
+          <div class="field">
+            <label for="newProfileName">Profilname</label>
+            <input type="text" id="newProfileName" placeholder="z. B. Etiketten 2" />
+          </div>
+          <div class="field">
+            <label for="newProfilePrinter">Drucker</label>
+            <select id="newProfilePrinter"></select>
+          </div>
+          <div class="modal-actions">
+            <button type="button" id="cancelProfileCreate" class="secondary">Abbrechen</button>
+            <button type="button" id="confirmProfileCreate">Profil anlegen</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="footer">
+        <button id="saveButton">Konfiguration speichern</button>
+        <p id="message" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
