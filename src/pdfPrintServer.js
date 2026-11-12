@@ -8,11 +8,12 @@ const { PDFDocument, degrees } = require('pdf-lib');
 const { normalizeMailPayload, openOutlookDraft } = require('./outlookMail');
 
 const MAX_BODY_SIZE = 25 * 1024 * 1024; // 25MB PDFs
+const LOCAL_HOSTS = ['127.0.0.1', '::1'];
 
 class PdfPrintServer {
   constructor({ port, getProfile, getPdfToolPath, getCorsOrigins, onStatus, onActivity, getOutlookPath }) {
     this.port = port;
-    this.server = null;
+    this.servers = [];
     this.getProfile = getProfile;
     this.getPdfToolPath = getPdfToolPath;
     this.getCorsOrigins = getCorsOrigins;
@@ -70,62 +71,96 @@ class PdfPrintServer {
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   }
 
+  createRequestHandler() {
+    return (req, res) => {
+      this.applyCorsHeaders(req, res);
+
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+
+      if (req.method === 'GET' && req.url === '/health') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ok' }));
+        return;
+      }
+
+      if (req.method === 'POST' && req.url === '/print') {
+        this.handlePrintRequest(req, res);
+        return;
+      }
+
+      if (req.method === 'POST' && req.url === '/mail') {
+        this.handleMailRequest(req, res);
+        return;
+      }
+
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Not found' }));
+    };
+  }
+
+  listenOn(host, handler) {
+    return new Promise((resolve, reject) => {
+      const server = http.createServer(handler);
+      const onError = (error) => {
+        server.removeListener('listening', onListening);
+        reject(error);
+      };
+      const onListening = () => {
+        server.removeListener('error', onError);
+        this.servers.push(server);
+        resolve();
+      };
+      server.once('error', onError);
+      server.once('listening', onListening);
+      server.listen(this.port, host);
+    });
+  }
+
   async start() {
-    if (this.server) {
+    if (this.servers.length) {
       await this.stop();
     }
 
-    await new Promise((resolve, reject) => {
-      this.server = http.createServer((req, res) => {
-        this.applyCorsHeaders(req, res);
-
-        if (req.method === 'OPTIONS') {
-          res.writeHead(204);
-          res.end();
-          return;
+    const handler = this.createRequestHandler();
+    const listening = [];
+    for (const host of LOCAL_HOSTS) {
+      try {
+        await this.listenOn(host, handler);
+        listening.push(host);
+      } catch (error) {
+        const optionalIpv6 = host === '::1' && ['EADDRNOTAVAIL', 'EAFNOSUPPORT', 'EINVAL'].includes(error.code);
+        if (!optionalIpv6) {
+          await this.stop();
+          throw error;
         }
+      }
+    }
 
-        if (req.method === 'GET' && req.url === '/health') {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ status: 'ok' }));
-          return;
-        }
+    if (!listening.length) {
+      throw new Error('HTTP-Server konnte nicht auf localhost starten.');
+    }
 
-        if (req.method === 'POST' && req.url === '/print') {
-          this.handlePrintRequest(req, res);
-          return;
-        }
-
-        if (req.method === 'POST' && req.url === '/mail') {
-          this.handleMailRequest(req, res);
-          return;
-        }
-
-        res.writeHead(404, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Not found' }));
-      });
-
-      this.server.on('error', reject);
-
-      this.server.listen(this.port, '0.0.0.0', () => {
-        this.setStatus(`HTTP listening on port ${this.port}`);
-        this.recordActivity(`Server bereit auf Port ${this.port}`, 'info', {
-          port: this.port
-        });
-        resolve();
-      });
+    this.setStatus(`HTTP listening on localhost:${this.port}`);
+    this.recordActivity(`Server bereit auf localhost:${this.port}`, 'info', {
+      port: this.port,
+      hosts: listening
     });
   }
 
   async stop() {
-    if (!this.server) {
-      return;
-    }
-
-    await new Promise((resolve) => {
-      this.server.close(() => resolve());
-      this.server = null;
-    });
+    const servers = this.servers.splice(0);
+    await Promise.all(
+      servers.map(
+        (server) =>
+          new Promise((resolve) => {
+            server.close(() => resolve());
+          })
+      )
+    );
   }
 
   handlePrintRequest(req, res) {

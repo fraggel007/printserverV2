@@ -308,6 +308,14 @@ function ensureProfiles() {
 
 ensureProfiles();
 
+try {
+  if (Object.prototype.hasOwnProperty.call(store.store || {}, 'apiToken')) {
+    store.delete('apiToken');
+  }
+} catch {
+  // Ein frueher erzeugtes Token bleibt ungenutzt liegen.
+}
+
 function getProfiles() {
   return deepClone(store.get('profiles') || []);
 }

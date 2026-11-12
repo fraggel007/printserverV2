@@ -2,13 +2,13 @@
 
 Electron Tray App fuer Windows. Sie nimmt PDF-Dokumente ueber HTTP an und druckt sie mit [PDFtoPrinter](https://www.columbia.edu/~em36/pdftoprinter.html). Ausserdem oeffnet sie auf Wunsch einen Outlook-Entwurf mit Empfaengern, Text und Dateianhaengen.
 
-Version: 2.0.0
+Version: 2.1.0
 
 ### Features
 
 - Tray-Anwendung mit Einstellungsfenster in drei Tabs: **Status**, **Druck** und **Mail**.
 - Mehrere Profile (z. B. "A4 Standard" und "Etiketten"), die nur den zugeordneten Drucker und die Etiketten-Dreheinstellung speichern.
-- HTTP-Endpunkte `POST /print`, `POST /mail` und `GET /health`.
+- HTTP-Endpunkte `POST /print`, `POST /mail` und `GET /health`, nur auf diesem Rechner erreichbar.
 - Druck ueber PDFtoPrinter.exe. Der Pfad kann in der App gesetzt werden.
 - Mail oeffnet einen Outlook-Entwurf. Gesendet wird erst in Outlook.
 - Aktivitaetsmonitor fuer Druck- und Mail-Auftraege.
@@ -39,7 +39,7 @@ Die Konfiguration liegt im Benutzerprofil (Electron Store). Beim Start erscheint
 ## Konfiguration & Bedienung
 
 1. **Tray oeffnen:** Nach `npm run dev` oder nach der Installation laeuft die App im Tray.
-2. **Status:** Aktivitaetsmonitor, HTTP-Port, CORS-Liste und Update-URL. Port und CORS gelten fuer Druck und Mail.
+2. **Status:** Aktivitaetsmonitor, HTTP-Port, CORS-Liste und Update-URL. Port und CORS gelten fuer Druck und Mail. Der Dienst hoert nur auf `localhost`.
 3. **Druck:** Profil waehlen oder mit `+` anlegen (Name und Drucker sind Pflicht). Jedes Profil speichert nur den Drucker und die 90°-Drehung. Die Profil-ID fuer REST-Aufrufe steht unter der Auswahl. Drucker und Drehung mit **"Profil speichern"** sichern. Darunter liegt der Pfad zu `PDFtoPrinter.exe`.
 4. **Mail:** E-Mail-Programm Outlook und der Pfad zu `OUTLOOK.EXE`. **Aufruf testen** oeffnet einen Entwurf mit Testdaten. Diesen Entwurf nicht senden.
 5. **Globale Einstellungen speichern:** Port, CORS, Update-URL, PDFtoPrinter-Pfad und Outlook-Pfad gelten fuer die ganze App. **"Konfiguration speichern"** steht auf jedem Tab und sichert diese Werte. Der HTTP-Server startet nur bei einem Portwechsel neu.
@@ -53,9 +53,13 @@ Der Tray-Menuepunkt **HTTP Dienst neu starten** startet den lokalen Server neu.
 
 ### Endpoints
 
-- `POST http://<host>:<port>/print`
-- `POST http://<host>:<port>/mail`
-- `GET  http://<host>:<port>/health`
+- `POST http://127.0.0.1:<port>/print` oder `http://localhost:<port>/print`
+- `POST http://127.0.0.1:<port>/mail` oder `http://localhost:<port>/mail`
+- `GET  http://127.0.0.1:<port>/health` oder `http://localhost:<port>/health`
+
+Der Dienst bindet nur `127.0.0.1` und `::1`. Aufrufe von anderen Rechnern oder ueber die LAN-Adresse dieses PCs kommen nicht an. Ein API-Token ist nicht noetig.
+
+`GET /health` liefert `{ "status": "ok" }`.
 
 ### `POST /print`
 
@@ -103,9 +107,7 @@ Oeffnet einen Outlook-Entwurf. Die Nachricht wird nicht gesendet.
 
 Antwort: `{ "status": "opened" }` oder `{ "error": "<Grund>" }`.
 
-Outlook muss installiert sein. Ist es nicht gestartet, startet die App `OUTLOOK.EXE` und haengt sich danach an. Ein offener Outlook-Dialog (Kennwort, Erinnerung) blockiert den Entwurf, bis der Dialog geschlossen ist.
-
-Health-Check liefert `{ "status": "ok" }`.
+Outlook muss installiert sein. Ist es nicht gestartet, startet die App `OUTLOOK.EXE` und verbindet sich erst, wenn der Prozess da ist. Waehrend Outlook startet oder ein Dialog kurz offen ist (Kennwort, Erinnerung), wird der Entwurf erneut versucht. Bleibt der Dialog offen, schlaegt der Aufruf fehl, bis er geschlossen ist.
 
 ---
 
@@ -125,7 +127,7 @@ $payload = @{
 } | ConvertTo-Json
 
 Invoke-RestMethod -Method Post `
-  -Uri "http://localhost:4444/print" `
+  -Uri "http://127.0.0.1:4444/print" `
   -Body $payload `
   -ContentType "application/json"
 ```
@@ -149,7 +151,7 @@ $payload = @{
 } | ConvertTo-Json -Depth 5
 
 Invoke-RestMethod -Method Post `
-  -Uri "http://localhost:4444/mail" `
+  -Uri "http://127.0.0.1:4444/mail" `
   -Body $payload `
   -ContentType "application/json; charset=utf-8"
 ```
@@ -159,7 +161,7 @@ Invoke-RestMethod -Method Post `
 ```cmd
 certutil -encode C:\temp\demo.pdf C:\temp\demo.b64
 set /p DATA=<C:\temp\demo.b64
-curl -X POST http://localhost:4444/print ^
+curl -X POST http://127.0.0.1:4444/print ^
   -H "Content-Type: application/json" ^
   -d "{\"profileId\":\"etiketten\",\"pdfBase64\":\"%DATA%\",\"documentName\":\"demo.pdf\"}"
 ```
@@ -175,7 +177,7 @@ npm run dist
 Ergebnis:
 
 - Portable: `dist\win-unpacked\PrintServerV2.exe`
-- Installer: `dist\PrintServerV2 Setup 2.0.0.exe`
+- Installer: `dist\PrintServerV2 Setup 2.1.0.exe`
 
 Hinweis: Electron Builder laedt `winCodeSign`, das beim Entpacken symbolische Links anlegt. Windows-Entwicklermodus oder eine Shell mit Adminrechten ist noetig, sonst bricht der Build ab.
 
@@ -184,8 +186,8 @@ Hinweis: Electron Builder laedt `winCodeSign`, das beim Entpacken symbolische Li
 Der Updater nutzt `electron-updater` und funktioniert nur in installierten Builds, nicht unter `npm run dev`.
 
 1. `npm run dist` ausfuehren. Im Ordner `dist` entstehen mindestens:
-   - `PrintServerV2 Setup 2.0.0.exe`
-   - `PrintServerV2 Setup 2.0.0.exe.blockmap`
+   - `PrintServerV2 Setup 2.1.0.exe`
+   - `PrintServerV2 Setup 2.1.0.exe.blockmap`
    - `latest.yml`
 2. Diese Dateien unveraendert und ohne Authentifizierung auf einen HTTP-Server legen.
 3. Die Basis-URL im Tab **Status** unter "Update Server URL" eintragen. In `package.json` ist `https://printserver.komoji.de` als Publisher hinterlegt. Massgeblich fuer die Suche ist die in der App gespeicherte URL.
@@ -201,7 +203,7 @@ Electron braucht eine Benutzersitzung.
 
 1. Installer ausfuehren.
 2. In der Aufgabenplanung einen Task anlegen, der `PrintServerV2.exe` beim Anmelden startet, oder den Autostart-Ordner nutzen.
-3. Firewall-Regeln fuer den HTTP-Port setzen, wenn andere Rechner zugreifen sollen.
+3. Der HTTP-Port ist nur lokal erreichbar. Eine Firewall-Freigabe fuer andere Rechner bringt keinen Zugriff.
 
 ---
 
@@ -236,7 +238,7 @@ printserverV2
 
 - PDFs und Mail-Anhaenge liegen nur temporaer auf der Platte und werden nach dem Aufruf entfernt.
 - Die maximale Auftragsgroesse liegt bei 25 MB.
-- Der Server lauscht auf `0.0.0.0:<port>`. Firewall oder VPN nutzen, wenn der Port nicht offen sein soll.
-- `/print` und `/mail` haben keine eigene Authentifizierung.
+- Der Server lauscht nur auf `127.0.0.1` und `::1`. Andere Rechner erreichen den Dienst nicht.
+- CORS begrenzt weiterhin nur Browser auf diesem Rechner. Programme auf demselben PC rufen `http://127.0.0.1:<port>` ohne Token auf.
 
 Im Aktivitaetsmonitor sieht man fehlgeschlagene Auftraege und kann sie erneut anstossen.
