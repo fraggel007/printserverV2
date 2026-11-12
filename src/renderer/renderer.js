@@ -16,6 +16,10 @@ const checkUpdateButton = document.getElementById('checkUpdates');
 const installUpdateButton = document.getElementById('installUpdate');
 const updateStatusText = document.getElementById('updateStatus');
 const corsTextarea = document.getElementById('corsOrigins');
+const emailClientSelect = document.getElementById('emailClient');
+const outlookPathInput = document.getElementById('outlookPath');
+const selectOutlookButton = document.getElementById('selectOutlook');
+const testMailButton = document.getElementById('testMail');
 const profileIdHint = document.getElementById('profileIdHint');
 const profileSaveButton = document.getElementById('profileSaveButton');
 const profileDeleteButton = document.getElementById('profileDeleteButton');
@@ -27,6 +31,17 @@ const cancelProfileCreateButton = document.getElementById('cancelProfileCreate')
 
 let availableProfiles = [];
 let currentProfileId = null;
+
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach((button) => {
+    const active = button.dataset.tab === name;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    panel.classList.toggle('hidden', panel.dataset.tab !== name);
+  });
+}
 
 function setStatus(text) {
   statusText.textContent = `Status: ${text}`;
@@ -162,6 +177,12 @@ async function applyConfig(config = {}) {
   updateUrlInput.value = config.updateFeedUrl || '';
   corsTextarea.value = (config.corsOrigins || ['https://handelsleine.komoji.de/']).join('\n');
   pdfRotationCheckbox.checked = Boolean(config.pdfRotation);
+  if (emailClientSelect) {
+    emailClientSelect.value = config.emailClient || 'outlook';
+  }
+  if (outlookPathInput) {
+    outlookPathInput.value = config.outlookPath || '';
+  }
 }
 
 async function loadConfig() {
@@ -214,6 +235,8 @@ async function saveConfig() {
       httpPort: Number(portInput.value),
       pdfToolPath: toolInput.value,
       updateFeedUrl: updateUrlInput.value,
+      emailClient: emailClientSelect.value || 'outlook',
+      outlookPath: outlookPathInput.value,
       corsOrigins: corsTextarea.value
         .split(/\r?\n/)
         .map((line) => line.trim())
@@ -274,6 +297,42 @@ async function deleteProfile() {
     setMessage('Profil konnte nicht geloescht werden.', true);
   }
 }
+async function selectOutlook() {
+  try {
+    const result = await window.printAPI.selectOutlook();
+    if (result?.error) {
+      setMessage(result.error, true);
+      return;
+    }
+    if (result?.path) {
+      outlookPathInput.value = result.path;
+      emailClientSelect.value = 'outlook';
+      setMessage('Outlook-Pfad aktualisiert.');
+    }
+  } catch (error) {
+    console.error(error);
+    setMessage('Outlook konnte nicht ausgewaehlt werden.', true);
+  }
+}
+
+async function testMailClient() {
+  testMailButton.disabled = true;
+  try {
+    setMessage('Oeffne Outlook-Entwurf...');
+    const result = await window.printAPI.testMail();
+    if (!result?.ok) {
+      setMessage(result?.error || 'E-Mail-Aufruf fehlgeschlagen.', true);
+      return;
+    }
+    setMessage('Outlook-Entwurf geoeffnet. Nicht senden, wenn es nur ein Test war.');
+  } catch (error) {
+    console.error(error);
+    setMessage('E-Mail-Aufruf fehlgeschlagen.', true);
+  } finally {
+    testMailButton.disabled = false;
+  }
+}
+
 async function selectPdfTool() {
   const filePath = await window.printAPI.selectPdfTool();
   if (filePath) {
@@ -348,11 +407,16 @@ window.addEventListener('DOMContentLoaded', async () => {
     setMessage('Fehler beim Laden der Konfiguration.', true);
   }
 
+  document.querySelectorAll('.tab').forEach((button) => {
+    button.addEventListener('click', () => showTab(button.dataset.tab));
+  });
   refreshButton.addEventListener('click', () => loadPrinters());
   saveButton.addEventListener('click', () => saveConfig());
   profileSaveButton.addEventListener('click', () => saveProfile());
   profileDeleteButton.addEventListener('click', () => deleteProfile());
   selectToolButton.addEventListener('click', selectPdfTool);
+  selectOutlookButton.addEventListener('click', selectOutlook);
+  testMailButton.addEventListener('click', testMailClient);
   profileSelect.addEventListener('change', handleProfileChange);
   addProfileButton.addEventListener('click', handleProfileCreate);
   confirmProfileCreateButton.addEventListener('click', confirmProfileCreate);

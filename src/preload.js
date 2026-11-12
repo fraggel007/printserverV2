@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('printAPI', {
   createProfile: (payload) => ipcRenderer.invoke('profiles:create', payload),
   listPrinters: () => ipcRenderer.invoke('printers:list'),
   selectPdfTool: () => ipcRenderer.invoke('pdftool:select'),
+  selectOutlook: () => ipcRenderer.invoke('outlook:select'),
+  testMail: () => ipcRenderer.invoke('mail:test'),
   getActivity: () => ipcRenderer.invoke('activity:get'),
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
   installUpdate: () => ipcRenderer.invoke('update:install'),

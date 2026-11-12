@@ -10,7 +10,9 @@ const GLOBAL_DEFAULTS = {
   httpPort: 4444,
   pdfToolPath: '',
   corsOrigins: ['https://handelsleine.komoji.de/'],
-  updateFeedUrl: ''
+  updateFeedUrl: '',
+  emailClient: 'outlook',
+  outlookPath: ''
 };
 
 const DEFAULT_PROFILES = [
@@ -60,6 +62,14 @@ const store = new Store({
     updateFeedUrl: {
       type: 'string',
       default: GLOBAL_DEFAULTS.updateFeedUrl
+    },
+    emailClient: {
+      type: 'string',
+      default: GLOBAL_DEFAULTS.emailClient
+    },
+    outlookPath: {
+      type: 'string',
+      default: GLOBAL_DEFAULTS.outlookPath
     }
   }
 });
@@ -117,6 +127,12 @@ function sanitizeGlobalSettings(settings = {}) {
 
   if (typeof settings.updateFeedUrl === 'string') {
     sanitized.updateFeedUrl = settings.updateFeedUrl;
+  }
+
+  sanitized.emailClient = 'outlook';
+
+  if (typeof settings.outlookPath === 'string') {
+    sanitized.outlookPath = settings.outlookPath;
   }
 
   return sanitized;

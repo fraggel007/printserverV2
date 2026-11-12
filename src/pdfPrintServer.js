@@ -5,11 +5,12 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 const { spawn } = require('child_process');
 const { PDFDocument, degrees } = require('pdf-lib');
+const { normalizeMailPayload, openOutlookDraft } = require('./outlookMail');
 
 const MAX_BODY_SIZE = 25 * 1024 * 1024; // 25MB PDFs
 
 class PdfPrintServer {
-  constructor({ port, getProfile, getPdfToolPath, getCorsOrigins, onStatus, onActivity }) {
+  constructor({ port, getProfile, getPdfToolPath, getCorsOrigins, onStatus, onActivity, getOutlookPath }) {
     this.port = port;
     this.server = null;
     this.getProfile = getProfile;
@@ -17,6 +18,7 @@ class PdfPrintServer {
     this.getCorsOrigins = getCorsOrigins;
     this.onStatus = onStatus;
     this.onActivity = onActivity;
+    this.getOutlookPath = getOutlookPath;
   }
 
   setStatus(status) {
@@ -91,6 +93,11 @@ class PdfPrintServer {
 
         if (req.method === 'POST' && req.url === '/print') {
           this.handlePrintRequest(req, res);
+          return;
+        }
+
+        if (req.method === 'POST' && req.url === '/mail') {
+          this.handleMailRequest(req, res);
           return;
         }
 
@@ -292,6 +299,77 @@ class PdfPrintServer {
     for (let i = 0; i < normalizedCopies; i += 1) {
       await runJob();
     }
+  }
+
+  handleMailRequest(req, res) {
+    const buffers = [];
+    let size = 0;
+    let rejected = false;
+    const clientAddress = req.socket?.remoteAddress || 'unbekannt';
+
+    req.on('data', (chunk) => {
+      if (rejected) {
+        return;
+      }
+      size += chunk.length;
+      if (size > MAX_BODY_SIZE) {
+        rejected = true;
+        this.recordActivity(
+          `E-Mail abgelehnt: Auftrag zu gross (Client ${clientAddress})`,
+          'error',
+          { clientAddress }
+        );
+        res.writeHead(413, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'E-Mail too large (25MB limit)' }));
+        req.socket.destroy();
+        return;
+      }
+      buffers.push(chunk);
+    });
+
+    req.on('end', async () => {
+      if (rejected || res.writableEnded) {
+        return;
+      }
+
+      let subject = '';
+      try {
+        const json = JSON.parse(Buffer.concat(buffers).toString('utf8'));
+        const mail = normalizeMailPayload(json);
+        subject = mail.subject;
+        this.recordActivity(
+          `E-Mail gestartet: ${subject || 'ohne Betreff'} von ${clientAddress}`,
+          'info',
+          { clientAddress, subject, to: mail.to }
+        );
+        this.setStatus('E-Mail-Entwurf wird geoeffnet');
+        const outlookPath = this.getOutlookPath ? this.getOutlookPath() : '';
+        await openOutlookDraft({ outlookPath, ...mail });
+        this.setStatus('E-Mail-Entwurf geoeffnet');
+        this.recordActivity(
+          `E-Mail-Entwurf geoeffnet: ${subject || 'ohne Betreff'}`,
+          'success',
+          { clientAddress, subject, to: mail.to }
+        );
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'opened' }));
+      } catch (error) {
+        console.error('Mail request failed', error);
+        this.setStatus(`Fehler: ${error.message}`);
+        this.recordActivity(`E-Mail fehlgeschlagen: ${error.message}`, 'error', {
+          clientAddress,
+          subject
+        });
+        if (!res.writableEnded) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: error.message || 'Invalid request' }));
+        }
+      }
+    });
+
+    req.on('error', (error) => {
+      console.error('HTTP mail request error', error);
+    });
   }
 }
 

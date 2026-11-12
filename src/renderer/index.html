@@ -12,14 +12,53 @@
         <p class="status" id="statusText">Status: -</p>
       </header>
 
+      <nav class="tabs" role="tablist" aria-label="Bereiche">
+        <button type="button" class="tab active" role="tab" id="tabStatus" data-tab="status" aria-selected="true" aria-controls="panel-status">Status</button>
+        <button type="button" class="tab" role="tab" id="tabDruck" data-tab="druck" aria-selected="false" aria-controls="panel-druck">Druck</button>
+        <button type="button" class="tab" role="tab" id="tabMail" data-tab="mail" aria-selected="false" aria-controls="panel-mail">Mail</button>
+      </nav>
+
+      <div id="panel-status" class="tab-panel" role="tabpanel" data-tab="status" aria-labelledby="tabStatus">
       <section>
         <h2>Aktivitaets Monitor</h2>
         <div class="activity">
-          <p class="activity-hint">Letzte Druckauftraege erscheinen hier.</p>
+          <p class="activity-hint">Letzte Auftraege erscheinen hier.</p>
           <ul id="activityList"></ul>
         </div>
       </section>
 
+      <section>
+        <h2>HTTP Dienst</h2>
+        <div class="field">
+          <label for="portInput">Port</label>
+          <input type="number" id="portInput" min="1024" max="65535" />
+          <small>Standard 4444. Aenderungen erfordern einen Neustart des Dienstes (automatisch).</small>
+        </div>
+        <div class="field">
+          <label for="corsOrigins">CORS Urspruenge (ein Eintrag pro Zeile)</label>
+          <textarea id="corsOrigins" rows="3" placeholder="https://handelsleine.komoji.de/"></textarea>
+          <small>
+            Anforderungen mit <code>Origin</code>-Headern werden nur akzeptiert, wenn sie hier aufgefuehrt sind. Verwende <code>*</code>, um alle Quellen zu erlauben.
+          </small>
+        </div>
+      </section>
+
+      <section>
+        <h2>Updates</h2>
+        <div class="field">
+          <label for="updateUrl">Update Server URL</label>
+          <input type="text" id="updateUrl" placeholder="https://example.com/updates/" />
+          <small>Zeigt auf den Ordner mit <code>latest.yml</code> und Installer-Dateien.</small>
+        </div>
+        <div class="inline update-buttons">
+          <button type="button" id="checkUpdates">Nach Updates suchen</button>
+          <button type="button" id="installUpdate" disabled>Update installieren</button>
+        </div>
+        <p id="updateStatus" class="update-status">Updater bereit.</p>
+      </section>
+      </div>
+
+      <div id="panel-druck" class="tab-panel hidden" role="tabpanel" data-tab="druck" aria-labelledby="tabDruck">
       <section>
         <h2>Profile &amp; Drucker</h2>
         <div class="field">
@@ -69,22 +108,6 @@
       </section>
 
       <section>
-        <h2>HTTP Dienst</h2>
-        <div class="field">
-          <label for="portInput">Port</label>
-          <input type="number" id="portInput" min="1024" max="65535" />
-          <small>Standard 4444. Aenderungen erfordern einen Neustart des Dienstes (automatisch).</small>
-        </div>
-        <div class="field">
-          <label for="corsOrigins">CORS Urspruenge (ein Eintrag pro Zeile)</label>
-          <textarea id="corsOrigins" rows="3" placeholder="https://handelsleine.komoji.de/"></textarea>
-          <small>
-            Anforderungen mit <code>Origin</code>-Headern werden nur akzeptiert, wenn sie hier aufgefuehrt sind. Verwende <code>*</code>, um alle Quellen zu erlauben.
-          </small>
-        </div>
-      </section>
-
-      <section>
         <h2>PDFtoPrinter</h2>
         <div class="field">
           <label for="toolPath">Pfad zur PDFtoPrinter.exe</label>
@@ -98,19 +121,34 @@
         </div>
       </section>
 
+      </div>
+
+      <div id="panel-mail" class="tab-panel hidden" role="tabpanel" data-tab="mail" aria-labelledby="tabMail">
       <section>
-        <h2>Updates</h2>
+        <h2>E-Mail</h2>
         <div class="field">
-          <label for="updateUrl">Update Server URL</label>
-          <input type="text" id="updateUrl" placeholder="https://example.com/updates/" />
-          <small>Zeigt auf den Ordner mit <code>latest.yml</code> und Installer-Dateien.</small>
+          <label for="emailClient">E-Mail-Programm</label>
+          <select id="emailClient">
+            <option value="outlook">Outlook</option>
+          </select>
+          <small>
+            POST /mail oeffnet einen Entwurf mit An, CC, BCC, Betreff, Text, HTML und Anhaengen.
+            Gesendet wird erst in Outlook.
+          </small>
         </div>
-        <div class="inline update-buttons">
-          <button type="button" id="checkUpdates">Nach Updates suchen</button>
-          <button type="button" id="installUpdate" disabled>Update installieren</button>
+        <div class="field">
+          <label for="outlookPath">Pfad zu OUTLOOK.EXE</label>
+          <div class="inline">
+            <input type="text" id="outlookPath" readonly />
+            <button type="button" id="selectOutlook">...</button>
+          </div>
+          <small>Wird automatisch gesucht. Bei mehreren Installationen hier die gewuenschte OUTLOOK.EXE waehlen.</small>
         </div>
-        <p id="updateStatus" class="update-status">Updater bereit.</p>
+        <div class="inline">
+          <button type="button" id="testMail">Aufruf testen</button>
+        </div>
       </section>
+      </div>
 
       <div id="profileModal" class="modal hidden" role="dialog" aria-modal="true">
         <div class="modal-content">

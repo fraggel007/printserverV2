@@ -1,22 +1,25 @@
 ## PrintServerV2
 
-Electron Tray App fuer Windows, die eingehende PDF-Dokumente ueber einen HTTP-Endpunkt annimmt und direkt auf einem konfigurierten Drucker via [PDFtoPrinter](https://www.columbia.edu/~em36/pdftoprinter.html) ausgibt.
+Electron Tray App fuer Windows. Sie nimmt PDF-Dokumente ueber HTTP an und druckt sie mit [PDFtoPrinter](https://www.columbia.edu/~em36/pdftoprinter.html). Ausserdem oeffnet sie auf Wunsch einen Outlook-Entwurf mit Empfaengern, Text und Dateianhaengen.
+
+Version: 2.0.0
 
 ### Features
 
-- Tray-Anwendung mit schlankem Einstellungsfenster (Drucker, Port, PDFtoPrinter-Pfad).
-- Mehrere Profile (z. B. "A4 Standard" & "Etiketten"), die **nur** den zugeordneten Drucker und die Etiketten-Dreheinstellung speichern.
-- HTTP-Endpoint `POST /print` fuer Base64-PDFs plus `GET /health` zum Monitoring.
-- Nutzt PDFtoPrinter.exe (leichtes CLI) fuer den Druck - Pfad kann manuell gesetzt werden.
-- Electron Builder erzeugt eine installierbare EXE.
-- Aktivitaetsmonitor zeigt die letzten Druckauftraege inklusive Erfolg/Fehler.
-- Integrierter Auto-Updater fuer installierte Builds (Generic HTTP-Server).
+- Tray-Anwendung mit Einstellungsfenster in drei Tabs: **Status**, **Druck** und **Mail**.
+- Mehrere Profile (z. B. "A4 Standard" und "Etiketten"), die nur den zugeordneten Drucker und die Etiketten-Dreheinstellung speichern.
+- HTTP-Endpunkte `POST /print`, `POST /mail` und `GET /health`.
+- Druck ueber PDFtoPrinter.exe. Der Pfad kann in der App gesetzt werden.
+- Mail oeffnet einen Outlook-Entwurf. Gesendet wird erst in Outlook.
+- Aktivitaetsmonitor fuer Druck- und Mail-Auftraege.
+- Electron Builder erzeugt einen installierbaren Build.
+- Auto-Updater fuer installierte Builds (Generic HTTP-Server).
 
 ---
 
 ## Projekt aufsetzen
 
-Voraussetzungen: Node.js >= 18.
+Voraussetzungen: Node.js >= 18 und Outlook (klassisch).
 
 ```powershell
 git clone <repo-url> PrintServerV2
@@ -25,22 +28,24 @@ npm install
 npm run dev
 ```
 
-Zusatzschritt: Lade [PDFtoPrinter.exe](https://www.columbia.edu/~em36/pdftoprinter.html) herunter (manuelle Aktion wegen Captcha) und lege die Datei in `bin/` oder einen beliebigen Ordner. In der App kannst du den Pfad spaeter einstellen.
+Es kann nur eine Instanz laufen. Wenn die installierte App noch im Tray liegt, beendet sich `npm run dev` sofort und holt das alte Fenster nach vorn. Vor dem Entwicklerstart im Tray **Beenden** waehlen, nicht nur das Fenster schliessen.
 
-Die App legt Konfigurationsdaten im Benutzerprofil per Electron Store ab. Beim Start erscheint nur das Tray-Icon; ein Klick oeffnet das Fenster.
+Zusaetzlich [PDFtoPrinter.exe](https://www.columbia.edu/~em36/pdftoprinter.html) herunterladen (manuell, wegen Captcha) und nach `bin/` oder einen anderen Ordner legen. Den Pfad stellt die App im Tab **Druck** ein. Outlook wird automatisch gesucht; der Pfad zu `OUTLOOK.EXE` steht im Tab **Mail**.
+
+Die Konfiguration liegt im Benutzerprofil (Electron Store). Beim Start erscheint nur das Tray-Icon; ein Klick oeffnet das Fenster.
 
 ---
 
 ## Konfiguration & Bedienung
 
-1. **Tray oeffnen:** Nach `npm run dev` oder nach Installation laeuft die App im Tray.
-2. **Profile bearbeiten/anlegen:** Im Abschnitt "Profile & Drucker" waehlen Sie das Profil, dessen Einstellungen Sie aendern moechten (Standard: "A4 Standard" und "Etiketten"). Mit `+` lassen sich beliebig viele weitere Profile anlegen – Name und Drucker sind Pflicht; jedes Profil speichert ausschliesslich den Drucker und die 90°-Drehung. Die Profil-ID fuer REST-Aufrufe steht unter der Auswahl.
-3. **Drucker & Drehung speichern:** Waehlen Sie den Drucker, setzen Sie – falls noetig – die Checkbox "PDF vor dem Druck um 90° drehen" und klicken Sie anschliessend auf **"Profil speichern"**. Dadurch werden nur die Profildaten gespeichert.
-4. **Globale Einstellungen:** Port, CORS-Liste, Update-URL und PDFtoPrinter-Pfad gelten fuer alle Profile. Aenderungen wirken nach einem Klick auf **"Konfiguration speichern"** (der HTTP-Server wird nur bei Portwechsel neu gestartet).
-5. **Aktivitaetsmonitor:** Zeigt laufende und abgeschlossene Jobs inklusive Fehlern.
-6. **Auto-Update:** Update-Server-URL eintragen (siehe unten) und ueber "Nach Updates suchen" pruefen. Sobald ein Update geladen wurde, erscheint der Button "Update installieren".
+1. **Tray oeffnen:** Nach `npm run dev` oder nach der Installation laeuft die App im Tray.
+2. **Status:** Aktivitaetsmonitor, HTTP-Port, CORS-Liste und Update-URL. Port und CORS gelten fuer Druck und Mail.
+3. **Druck:** Profil waehlen oder mit `+` anlegen (Name und Drucker sind Pflicht). Jedes Profil speichert nur den Drucker und die 90°-Drehung. Die Profil-ID fuer REST-Aufrufe steht unter der Auswahl. Drucker und Drehung mit **"Profil speichern"** sichern. Darunter liegt der Pfad zu `PDFtoPrinter.exe`.
+4. **Mail:** E-Mail-Programm Outlook und der Pfad zu `OUTLOOK.EXE`. **Aufruf testen** oeffnet einen Entwurf mit Testdaten. Diesen Entwurf nicht senden.
+5. **Globale Einstellungen speichern:** Port, CORS, Update-URL, PDFtoPrinter-Pfad und Outlook-Pfad gelten fuer die ganze App. **"Konfiguration speichern"** steht auf jedem Tab und sichert diese Werte. Der HTTP-Server startet nur bei einem Portwechsel neu.
+6. **Auto-Update:** Update-URL im Tab **Status** eintragen und **Nach Updates suchen** waehlen. Nach dem Download wird **Update installieren** aktiv.
 
-Der Tray-Kontextmenuepunkt "HTTP Dienst neu starten" startet den lokalen Server manuell neu.
+Der Tray-Menuepunkt **HTTP Dienst neu starten** startet den lokalen Server neu.
 
 ---
 
@@ -49,9 +54,10 @@ Der Tray-Kontextmenuepunkt "HTTP Dienst neu starten" startet den lokalen Server 
 ### Endpoints
 
 - `POST http://<host>:<port>/print`
+- `POST http://<host>:<port>/mail`
 - `GET  http://<host>:<port>/health`
 
-### Request-Body fuer `/print`
+### `POST /print`
 
 ```json
 {
@@ -62,22 +68,50 @@ Der Tray-Kontextmenuepunkt "HTTP Dienst neu starten" startet den lokalen Server 
 }
 ```
 
-- `profileId` (Pflicht): ID des zu verwendenden Profils (z. B. `a4-standard`, `etiketten` oder frei angelegte IDs).
-- `pdfBase64` (Pflicht): Base64-kodierte PDF-Daten.
-- `documentName` (optional): Nur fuer den temporaren Dateinamen/Log.
-- `copies` (optional): Anzahl zwischen 1 und 10.
+- `profileId` (Pflicht): ID des Profils (`a4-standard`, `etiketten` oder eine eigene ID). Das Profil bestimmt Drucker und Drehung.
+- `pdfBase64` (Pflicht): Base64-kodiertes PDF.
+- `documentName` (optional): Nur fuer den temporaeren Dateinamen und das Log.
+- `copies` (optional): Anzahl von 1 bis 10.
 
 Antwort: `{ "status": "printed" }` oder `{ "error": "<Grund>" }`.
 
-Health-Check liefert `{ "status": "ok" }`.
+Ein fehlendes oder unbekanntes Profil liefert HTTP 400.
 
-> Hinweis: Der HTTP-Client muss immer ein `profileId` mitsenden. Das Profil bestimmt sowohl den zu verwendenden Drucker als auch die 90°-Dreheinstellung (falls aktiviert). Ein fehlendes oder unbekanntes Profil fuehrt zu einem 400-Fehler.
+### `POST /mail`
+
+Oeffnet einen Outlook-Entwurf. Die Nachricht wird nicht gesendet.
+
+```json
+{
+  "to": "a@example.com",
+  "cc": "b@example.com",
+  "bcc": "c@example.com",
+  "subject": "Betreff",
+  "body": "Klartext",
+  "html": "<p>HTML</p>",
+  "attachments": [
+    { "filename": "rechnung.pdf", "contentBase64": "<BASE64>" }
+  ]
+}
+```
+
+- `to`, `cc`, `bcc`: eine Adresse, mehrere durch `;` oder `,`, oder ein Array. Deutsche Aliase `an` werden ebenfalls gelesen.
+- `subject`: Betreff. Alias `betreff`.
+- `body`: Klartext. Ist `html` gesetzt, zeigt Outlook den HTML-Text.
+- `html`: optionaler HTML-Body.
+- `attachments`: Liste mit `filename` und `contentBase64`. Alias `Anhaenge`. Hoechstens 20 Dateien.
+
+Antwort: `{ "status": "opened" }` oder `{ "error": "<Grund>" }`.
+
+Outlook muss installiert sein. Ist es nicht gestartet, startet die App `OUTLOOK.EXE` und haengt sich danach an. Ein offener Outlook-Dialog (Kennwort, Erinnerung) blockiert den Entwurf, bis der Dialog geschlossen ist.
+
+Health-Check liefert `{ "status": "ok" }`.
 
 ---
 
 ## Beispiele
 
-### PowerShell
+### Druck, PowerShell
 
 ```powershell
 $pdfPath = "C:\temp\demo.pdf"
@@ -85,8 +119,8 @@ $pdfBytes = [IO.File]::ReadAllBytes($pdfPath)
 $base64 = [Convert]::ToBase64String($pdfBytes)
 
 $payload = @{
-  profileId   = "etiketten"
-  pdfBase64   = $base64
+  profileId    = "etiketten"
+  pdfBase64    = $base64
   documentName = "demo.pdf"
 } | ConvertTo-Json
 
@@ -94,6 +128,30 @@ Invoke-RestMethod -Method Post `
   -Uri "http://localhost:4444/print" `
   -Body $payload `
   -ContentType "application/json"
+```
+
+### Mail, PowerShell
+
+```powershell
+$payload = @{
+  to          = "test@example.com"
+  cc          = "cc@example.com"
+  bcc         = "bcc@example.com"
+  subject     = "PrintServerV2 Test"
+  body        = "Klartext aus dem HTTP-Test."
+  html        = "<p>Das ist der <b>HTTP-Test</b>.</p>"
+  attachments = @(
+    @{
+      filename      = "hinweis.txt"
+      contentBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("Anhang aus dem HTTP-Test"))
+    }
+  )
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:4444/mail" `
+  -Body $payload `
+  -ContentType "application/json; charset=utf-8"
 ```
 
 ### CMD / curl
@@ -117,35 +175,33 @@ npm run dist
 Ergebnis:
 
 - Portable: `dist\win-unpacked\PrintServerV2.exe`
-- Installer: `dist\PrintServerV2 Setup 0.1.0.exe`
+- Installer: `dist\PrintServerV2 Setup 2.0.0.exe`
 
-Hinweis: Electron Builder laedt `winCodeSign`, das beim Entpacken symbolische Links anlegt. Stellen Sie sicher, dass der Windows-Entwicklermodus aktiv ist oder die Shell mit Adminrechten laeuft, sonst bricht der Build ab.
+Hinweis: Electron Builder laedt `winCodeSign`, das beim Entpacken symbolische Links anlegt. Windows-Entwicklermodus oder eine Shell mit Adminrechten ist noetig, sonst bricht der Build ab.
 
 ### Auto-Update einrichten
 
-Der integrierte Updater basiert auf `electron-updater` und funktioniert nur in installierten/portablen Builds (nicht in `npm run dev`). Voraussetzungen:
+Der Updater nutzt `electron-updater` und funktioniert nur in installierten Builds, nicht unter `npm run dev`.
 
-1. Fuehren Sie `npm run dist` aus. Im Ordner `dist` entstehen mindestens:
-   - `PrintServerV2 Setup 0.1.0.exe`
-   - `PrintServerV2 Setup 0.1.0.exe.blockmap`
+1. `npm run dist` ausfuehren. Im Ordner `dist` entstehen mindestens:
+   - `PrintServerV2 Setup 2.0.0.exe`
+   - `PrintServerV2 Setup 2.0.0.exe.blockmap`
    - `latest.yml`
-2. Laden Sie **alle** Dateien aus `dist` (mindestens `latest.yml` + Installer-EXE) auf einen HTTP-Server hoch. Dieser Server muss die Dateien unveraendert und ohne Authentifizierung ausliefern (z. B. `https://example.com/printserver/`).
-3. Tragen Sie diese Basis-URL im Feld "Update Server URL" ein (z. B. `https://example.com/printserver/`).
-4. Klicken Sie auf "Speichern" und anschliessend auf "Nach Updates suchen".
+2. Diese Dateien unveraendert und ohne Authentifizierung auf einen HTTP-Server legen.
+3. Die Basis-URL im Tab **Status** unter "Update Server URL" eintragen. In `package.json` ist `https://printserver.komoji.de` als Publisher hinterlegt. Massgeblich fuer die Suche ist die in der App gespeicherte URL.
+4. **Konfiguration speichern**, danach **Nach Updates suchen**.
 
-Sobald `latest.yml` eine hoehere Version als die installierte enthaelt, wird das Update automatisch heruntergeladen. Nach Abschluss erscheint der Button "Update installieren" und fuehrt nach Bestaetigung einen Neustart mit Installation durch.
+Enthaelt `latest.yml` eine hoehere Version als die installierte, wird das Update geladen. **Update installieren** startet danach neu und installiert.
 
-> Hinweis: Im `package.json` ist ein Platzhalter (`https://example.com/updates/`) fuer den `generic`-Publisher hinterlegt, damit `latest.yml` erzeugt wird. Dieser Wert muss nicht real existieren; wichtig ist nur die URL, die in der Anwendung gespeichert wird (siehe Schritt 3).
-
-> Damit neue Versionen erkannt werden, muss fuer jede Veroeffentlichung eine neue `latest.yml` plus Installer auf den gleichen Server geladen werden. Die Dateinamen werden von `electron-builder` vergeben.
+Fuer jede Veroeffentlichung muessen eine neue `latest.yml` und der Installer auf denselben Server geladen werden.
 
 ### Als Hintergrunddienst
 
-Electron-Anwendungen benoetigen eine Benutzersitzung. Fuer den Dauerbetrieb:
+Electron braucht eine Benutzersitzung.
 
 1. Installer ausfuehren.
-2. In der Aufgabenplanung einen Task anlegen, der `PrintServerV2.exe` beim Systemstart mit hoechsten Privilegien startet (oder Autostart-Ordner nutzen).
-3. Firewall-Regeln fuer den HTTP-Port setzen, falls Netzwerkzugriff erwuenscht ist.
+2. In der Aufgabenplanung einen Task anlegen, der `PrintServerV2.exe` beim Anmelden startet, oder den Autostart-Ordner nutzen.
+3. Firewall-Regeln fuer den HTTP-Port setzen, wenn andere Rechner zugreifen sollen.
 
 ---
 
@@ -153,14 +209,17 @@ Electron-Anwendungen benoetigen eine Benutzersitzung. Fuer den Dauerbetrieb:
 
 ```
 printserverV2
-|-- assets/              # Icons
-|-- bin/                 # PDFtoPrinter.exe (manuell hinterlegen)
+|-- assets/                 # Icons
+|-- bin/                    # PDFtoPrinter.exe (manuell hinterlegen)
 |-- src/
-|   |-- main.js           # Electron Main/Tray
-|   |-- pdfPrintServer.js # HTTP-Server + Druck-Workflow
+|   |-- main.js             # Electron Main/Tray
+|   |-- pdfPrintServer.js   # HTTP-Server, Druck und Mail-Route
+|   |-- outlookMail.js      # Outlook-Entwurf
+|   |-- outlookLocator.js   # Suche nach OUTLOOK.EXE
 |   |-- configStore.js
+|   |-- printToolLocator.js
 |   |-- preload.js
-|   `-- renderer/         # UI (HTML/CSS/JS)
+|   `-- renderer/           # UI (HTML/CSS/JS)
 `-- README.md
 ```
 
@@ -168,15 +227,16 @@ printserverV2
 
 ## npm Scripts
 
-- `npm run dev` - Startet die App im Entwicklungsmodus.
-- `npm run dist` - Baut Installer + portable Version.
+- `npm run dev` startet die App im Entwicklungsmodus.
+- `npm run dist` baut den Installer.
 
 ---
 
 ## Sicherheit & Betrieb
 
-- PDFs werden nur temporaer abgelegt und nach dem Druck entfernt.
-- maximale Auftragsgroesse liegt bei 25 MB.
-- Der Server lauscht standardmaessig auf `0.0.0.0:<port>`. Verwenden Sie Firewalls/VPN, wenn der Port nicht oeffentlich erreichbar sein soll.
+- PDFs und Mail-Anhaenge liegen nur temporaer auf der Platte und werden nach dem Aufruf entfernt.
+- Die maximale Auftragsgroesse liegt bei 25 MB.
+- Der Server lauscht auf `0.0.0.0:<port>`. Firewall oder VPN nutzen, wenn der Port nicht offen sein soll.
+- `/print` und `/mail` haben keine eigene Authentifizierung.
 
-Mit dem Aktivitaetsmonitor lassen sich erfolglose Auftraege schnell erkennen und ggf. erneut anstoessen.
+Im Aktivitaetsmonitor sieht man fehlgeschlagene Auftraege und kann sie erneut anstossen.

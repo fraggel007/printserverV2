@@ -1,7 +1,7 @@
 {
   "name": "printserverv2",
-  "version": "1.1.0",
-  "description": "Electron Tray App that exposes an HTTP endpoint for direct PDF printing via PDFtoPrinter.",
+  "version": "2.0.0",
+  "description": "Electron Tray App that prints PDFs and opens Outlook drafts via a local HTTP endpoint.",
   "main": "src/main.js",
   "type": "commonjs",
   "author": "",

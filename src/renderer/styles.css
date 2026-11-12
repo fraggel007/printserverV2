@@ -11,10 +11,36 @@ body {
 
 .card {
   margin: 0 auto;
-  padding: 20px;
-  max-width: 420px;
+  padding: 20px 24px 16px;
+  max-width: none;
   min-height: 100vh;
   box-sizing: border-box;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 14px;
+}
+
+.tab {
+  flex: 1 1 0;
+  background: #e3e8ee;
+  color: #37474f;
+  font-size: 1rem;
+}
+
+.tab:hover {
+  background: #d5dde6;
+}
+
+.tab.active {
+  background: #1976d2;
+  color: #fff;
+}
+
+.tab-panel.hidden {
+  display: none;
 }
 
 h1 {
@@ -201,7 +227,7 @@ small {
   border-radius: 6px;
   padding: 8px;
   background: #fafafa;
-  max-height: 220px;
+  max-height: 280px;
   overflow-y: auto;
 }
 

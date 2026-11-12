@@ -13,6 +13,8 @@ const { autoUpdater } = require('electron-updater');
 const configStore = require('./configStore');
 const PdfPrintServer = require('./pdfPrintServer');
 const { resolvePdfToolPath } = require('./printToolLocator');
+const { resolveOutlookPath } = require('./outlookLocator');
+const { openOutlookDraft } = require('./outlookMail');
 
 let tray = null;
 let mainWindow = null;
@@ -115,8 +117,8 @@ function createOrShowWindow() {
   }
 
   mainWindow = new BrowserWindow({
-    width: 520,
-    height: 700,
+    width: 960,
+    height: 740,
     resizable: false,
     show: false,
     title: 'PrintServer Einstellungen',
@@ -171,6 +173,7 @@ async function restartHttpServer() {
     getProfile: (profileId) => configStore.getProfile(profileId),
     getPdfToolPath: () => resolvePdfToolPath(configStore.get('pdfToolPath')),
     getCorsOrigins: () => configStore.get('corsOrigins'),
+    getOutlookPath: () => resolveOutlookPath(configStore.get('outlookPath')),
     onStatus: updateStatus,
     onActivity: addActivity
   });
@@ -303,6 +306,8 @@ function buildConfigResponse() {
     updateFeedUrl: configStore.get('updateFeedUrl'),
     corsOrigins: configStore.get('corsOrigins'),
     pdfRotation: configStore.get('pdfRotation'),
+    emailClient: configStore.get('emailClient') || 'outlook',
+    outlookPath: resolveOutlookPath(configStore.get('outlookPath')) || '',
     status: statusMessage,
     updateStatus: latestUpdateInfo,
     version: getAppVersion()
@@ -346,6 +351,14 @@ function setupIpcHandlers() {
 
     if (typeof payload?.updateFeedUrl === 'string') {
       configStore.set('updateFeedUrl', payload.updateFeedUrl.trim());
+    }
+
+    if (typeof payload?.emailClient === 'string') {
+      configStore.set('emailClient', 'outlook');
+    }
+
+    if (typeof payload?.outlookPath === 'string') {
+      configStore.set('outlookPath', payload.outlookPath);
     }
 
     if (payload?.corsOrigins) {
@@ -406,6 +419,59 @@ function setupIpcHandlers() {
       settings: payload.settings
     });
     return buildConfigResponse();
+  });
+
+  ipcMain.handle('outlook:select', async () => {
+    const result = await dialog.showOpenDialog({
+      title: 'Outlook auswaehlen',
+      filters: [{ name: 'Outlook', extensions: ['exe'] }],
+      properties: ['openFile']
+    });
+
+    if (result.canceled || !result.filePaths.length) {
+      return { path: null };
+    }
+
+    const selected = result.filePaths[0];
+    if (path.basename(selected).toLowerCase() !== 'outlook.exe') {
+      return { path: null, error: 'Bitte OUTLOOK.EXE auswaehlen.' };
+    }
+
+    configStore.set('outlookPath', selected);
+    configStore.set('emailClient', 'outlook');
+    return { path: selected };
+  });
+
+  ipcMain.handle('mail:test', async () => {
+    const outlookPath = resolveOutlookPath(configStore.get('outlookPath'));
+    try {
+      await openOutlookDraft({
+        outlookPath,
+        to: 'test@example.com',
+        cc: 'cc@example.com',
+        bcc: 'bcc@example.com',
+        subject: 'PrintServerV2 Test',
+        body: 'Dies ist ein Testaufruf aus PrintServerV2.\r\nAn, CC, BCC und der Anhang sind Testdaten.',
+        html: '<p>Dies ist ein <b>Testaufruf</b> aus PrintServerV2.</p><p>An, CC, BCC und der Anhang sind Testdaten.</p>',
+        attachments: [
+          {
+            filename: 'printserver-test.txt',
+            buffer: Buffer.from('Testanhang aus PrintServerV2.\r\n', 'utf8')
+          }
+        ]
+      });
+      addActivity({
+        level: 'success',
+        message: 'E-Mail-Test: Outlook-Entwurf geoeffnet'
+      });
+      return { ok: true };
+    } catch (error) {
+      addActivity({
+        level: 'error',
+        message: `E-Mail-Test fehlgeschlagen: ${error.message}`
+      });
+      return { ok: false, error: error.message };
+    }
   });
 
   ipcMain.handle('pdftool:select', async () => {
