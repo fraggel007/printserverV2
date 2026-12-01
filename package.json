@@ -1,11 +1,15 @@
 {
   "name": "printserverv2",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Electron Tray App that prints PDFs and opens Outlook drafts via a local HTTP endpoint.",
   "main": "src/main.js",
   "type": "commonjs",
   "author": "",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fraggel007/printserverV2.git"
+  },
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
@@ -32,8 +36,9 @@
     "asar": true,
     "publish": [
       {
-        "provider": "generic",
-        "url": "https://printserver.komoji.de"
+        "provider": "github",
+        "owner": "fraggel007",
+        "repo": "printserverV2"
       }
     ],
     "win": {

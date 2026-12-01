@@ -10,7 +10,6 @@ const GLOBAL_DEFAULTS = {
   httpPort: 4444,
   pdfToolPath: '',
   corsOrigins: ['https://handelsleine.komoji.de/'],
-  updateFeedUrl: '',
   emailClient: 'outlook',
   outlookPath: ''
 };
@@ -58,10 +57,6 @@ const store = new Store({
         type: 'string'
       },
       default: GLOBAL_DEFAULTS.corsOrigins
-    },
-    updateFeedUrl: {
-      type: 'string',
-      default: GLOBAL_DEFAULTS.updateFeedUrl
     },
     emailClient: {
       type: 'string',
@@ -124,10 +119,6 @@ function sanitizeGlobalSettings(settings = {}) {
   }
 
   sanitized.corsOrigins = sanitizeCorsOrigins(settings.corsOrigins);
-
-  if (typeof settings.updateFeedUrl === 'string') {
-    sanitized.updateFeedUrl = settings.updateFeedUrl;
-  }
 
   sanitized.emailClient = 'outlook';
 
@@ -312,8 +303,11 @@ try {
   if (Object.prototype.hasOwnProperty.call(store.store || {}, 'apiToken')) {
     store.delete('apiToken');
   }
+  if (Object.prototype.hasOwnProperty.call(store.store || {}, 'updateFeedUrl')) {
+    store.delete('updateFeedUrl');
+  }
 } catch {
-  // Ein frueher erzeugtes Token bleibt ungenutzt liegen.
+  // Alte Eintraege bleiben ungenutzt liegen.
 }
 
 function getProfiles() {

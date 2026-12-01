@@ -39,11 +39,11 @@ Die Konfiguration liegt im Benutzerprofil (Electron Store). Beim Start erscheint
 ## Konfiguration & Bedienung
 
 1. **Tray oeffnen:** Nach `npm run dev` oder nach der Installation laeuft die App im Tray.
-2. **Status:** Aktivitaetsmonitor, HTTP-Port, CORS-Liste und Update-URL. Port und CORS gelten fuer Druck und Mail. Der Dienst hoert nur auf `localhost`.
+2. **Status:** Aktivitaetsmonitor, HTTP-Port, CORS-Liste und Updates. Port und CORS gelten fuer Druck und Mail. Der Dienst hoert nur auf `localhost`.
 3. **Druck:** Profil waehlen oder mit `+` anlegen (Name und Drucker sind Pflicht). Jedes Profil speichert nur den Drucker und die 90°-Drehung. Die Profil-ID fuer REST-Aufrufe steht unter der Auswahl. Drucker und Drehung mit **"Profil speichern"** sichern. Darunter liegt der Pfad zu `PDFtoPrinter.exe`.
 4. **Mail:** E-Mail-Programm Outlook und der Pfad zu `OUTLOOK.EXE`. **Aufruf testen** oeffnet einen Entwurf mit Testdaten. Diesen Entwurf nicht senden.
-5. **Globale Einstellungen speichern:** Port, CORS, Update-URL, PDFtoPrinter-Pfad und Outlook-Pfad gelten fuer die ganze App. **"Konfiguration speichern"** steht auf jedem Tab und sichert diese Werte. Der HTTP-Server startet nur bei einem Portwechsel neu.
-6. **Auto-Update:** Update-URL im Tab **Status** eintragen und **Nach Updates suchen** waehlen. Nach dem Download wird **Update installieren** aktiv.
+5. **Globale Einstellungen speichern:** Port, CORS, PDFtoPrinter-Pfad und Outlook-Pfad gelten fuer die ganze App. **"Konfiguration speichern"** steht auf jedem Tab und sichert diese Werte. Der HTTP-Server startet nur bei einem Portwechsel neu.
+6. **Auto-Update:** Im Tab **Status** auf **Nach Updates suchen** klicken. Die App fragt GitHub (`fraggel007/printserverV2`) und bietet **Update installieren** an, sobald ein Release geladen wurde.
 
 Der Tray-Menuepunkt **HTTP Dienst neu starten** startet den lokalen Server neu.
 
@@ -181,21 +181,25 @@ Ergebnis:
 
 Hinweis: Electron Builder laedt `winCodeSign`, das beim Entpacken symbolische Links anlegt. Windows-Entwicklermodus oder eine Shell mit Adminrechten ist noetig, sonst bricht der Build ab.
 
-### Auto-Update einrichten
+### Auto-Update
 
-Der Updater nutzt `electron-updater` und funktioniert nur in installierten Builds, nicht unter `npm run dev`.
+Der Updater nutzt `electron-updater` und die GitHub-Releases von [fraggel007/printserverV2](https://github.com/fraggel007/printserverV2). Das funktioniert nur in installierten Builds, nicht unter `npm run dev`. Eine Update-URL in der App gibt es nicht.
 
-1. `npm run dist` ausfuehren. Im Ordner `dist` entstehen mindestens:
-   - `PrintServerV2 Setup 2.1.0.exe`
-   - `PrintServerV2 Setup 2.1.0.exe.blockmap`
-   - `latest.yml`
-2. Diese Dateien unveraendert und ohne Authentifizierung auf einen HTTP-Server legen.
-3. Die Basis-URL im Tab **Status** unter "Update Server URL" eintragen. In `package.json` ist `https://printserver.komoji.de` als Publisher hinterlegt. Massgeblich fuer die Suche ist die in der App gespeicherte URL.
-4. **Konfiguration speichern**, danach **Nach Updates suchen**.
+1. Version in `package.json` erhoehen.
+2. Mit einem GitHub-Token veroeffentlichen:
 
-Enthaelt `latest.yml` eine hoehere Version als die installierte, wird das Update geladen. **Update installieren** startet danach neu und installiert.
+```powershell
+$env:GH_TOKEN = "<token mit Recht repo>"
+npx electron-builder --win --publish always
+```
 
-Fuer jede Veroeffentlichung muessen eine neue `latest.yml` und der Installer auf denselben Server geladen werden.
+Das legt ein veroeffentlichtes Release an und haengt mindestens diese Dateien an:
+
+- `PrintServerV2 Setup <version>.exe`
+- `PrintServerV2 Setup <version>.exe.blockmap`
+- `latest.yml`
+
+Entwuerfe erkennt der Updater nicht. Die Version im Release muss hoeher sein als die installierte. Danach findet **Nach Updates suchen** das Release, laedt es und **Update installieren** startet neu.
 
 ### Als Hintergrunddienst
 

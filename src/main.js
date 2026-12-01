@@ -186,28 +186,25 @@ async function restartHttpServer() {
   }
 }
 
+const UPDATE_OWNER = 'fraggel007';
+const UPDATE_REPO = 'printserverV2';
+
 function configureAutoUpdater() {
   if (!app.isPackaged) {
     updateConfigured = false;
     return false;
   }
 
-  const feedUrl = (configStore.get('updateFeedUrl') || '').trim();
-  if (!feedUrl) {
-    updateConfigured = false;
-    sendUpdateStatus({
-      status: 'idle',
-      message: 'Kein Update-Server konfiguriert.'
-    });
-    return false;
-  }
-
   try {
-    autoUpdater.setFeedURL({ provider: 'generic', url: feedUrl });
+    autoUpdater.setFeedURL({
+      provider: 'github',
+      owner: UPDATE_OWNER,
+      repo: UPDATE_REPO
+    });
     updateConfigured = true;
     sendUpdateStatus({
       status: 'ready',
-      message: `Update-Server: ${feedUrl}`
+      message: `Updates von GitHub: ${UPDATE_OWNER}/${UPDATE_REPO}`
     });
     return true;
   } catch (error) {
@@ -303,7 +300,6 @@ function buildConfigResponse() {
     printerName: configStore.get('printerName'),
     httpPort: configStore.get('httpPort'),
     pdfToolPath: resolvePdfToolPath(configStore.get('pdfToolPath')),
-    updateFeedUrl: configStore.get('updateFeedUrl'),
     corsOrigins: configStore.get('corsOrigins'),
     pdfRotation: configStore.get('pdfRotation'),
     emailClient: configStore.get('emailClient') || 'outlook',
@@ -347,10 +343,6 @@ function setupIpcHandlers() {
 
     if (typeof payload?.pdfToolPath === 'string') {
       configStore.set('pdfToolPath', payload.pdfToolPath);
-    }
-
-    if (typeof payload?.updateFeedUrl === 'string') {
-      configStore.set('updateFeedUrl', payload.updateFeedUrl.trim());
     }
 
     if (typeof payload?.emailClient === 'string') {

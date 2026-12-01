@@ -10,7 +10,6 @@ const titleElement = document.getElementById('appTitle');
 const saveButton = document.getElementById('saveButton');
 const messageBox = document.getElementById('message');
 const activityList = document.getElementById('activityList');
-const updateUrlInput = document.getElementById('updateUrl');
 const pdfRotationCheckbox = document.getElementById('pdfRotation');
 const checkUpdateButton = document.getElementById('checkUpdates');
 const installUpdateButton = document.getElementById('installUpdate');
@@ -174,7 +173,6 @@ async function applyConfig(config = {}) {
 
   portInput.value = config.httpPort ?? portInput.value;
   toolInput.value = config.pdfToolPath || '';
-  updateUrlInput.value = config.updateFeedUrl || '';
   corsTextarea.value = (config.corsOrigins || ['https://handelsleine.komoji.de/']).join('\n');
   pdfRotationCheckbox.checked = Boolean(config.pdfRotation);
   if (emailClientSelect) {
@@ -234,7 +232,6 @@ async function saveConfig() {
     const payload = {
       httpPort: Number(portInput.value),
       pdfToolPath: toolInput.value,
-      updateFeedUrl: updateUrlInput.value,
       emailClient: emailClientSelect.value || 'outlook',
       outlookPath: outlookPathInput.value,
       corsOrigins: corsTextarea.value
