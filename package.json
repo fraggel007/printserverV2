@@ -1,6 +1,6 @@
 {
   "name": "printserverv2",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Electron Tray App that prints PDFs and opens Outlook drafts via a local HTTP endpoint.",
   "main": "src/main.js",
   "type": "commonjs",
