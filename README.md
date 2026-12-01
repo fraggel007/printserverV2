@@ -199,7 +199,7 @@ Das legt ein veroeffentlichtes Release an und haengt mindestens diese Dateien an
 - `PrintServerV2 Setup <version>.exe.blockmap`
 - `latest.yml`
 
-Entwuerfe erkennt der Updater nicht. Die Version im Release muss hoeher sein als die installierte. Danach findet **Nach Updates suchen** das Release, laedt es und **Update installieren** startet neu.
+`package.json` setzt `releaseType: "release"`, das Release ist also sofort veroeffentlicht. Entwuerfe erkennt der Updater nicht. Die Version im Release muss hoeher sein als die installierte. Danach findet **Nach Updates suchen** das Release, laedt es und **Update installieren** startet neu.
 
 ### Als Hintergrunddienst
 
